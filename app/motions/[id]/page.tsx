@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentMember } from "@/lib/auth";
 import { getMotion } from "@/lib/motions";
 import { consentLabel } from "@/lib/db";
-import { writtenConsentPath } from "@/lib/pdf";
+import { certificateAvailable, certificatePath, writtenConsentPath } from "@/lib/pdf";
 import VoteButtons from "../vote-buttons";
 import { clearDeadlineAction, closeMotionAction, correctDetailsAction, editDraftAction, moveAction, recordEmailVoteAction, remindAction, reopenMotionAction, secondAction, setDeadlineAction, withdrawAction } from "../../actions";
 
@@ -160,6 +160,17 @@ export default async function MotionPage({ params, searchParams }: { params: Pro
           <p className="small" style={{ marginTop: 12 }}>
             <a className="button" href={writtenConsentPath(m)}>Download written-consent PDF</a>
           </p>
+          {certificateAvailable(m) && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+              <h4 style={{ margin: "0 0 4px" }}>Optional: certificate for the Secretary and President</h4>
+              <p className="muted small" style={{ margin: "0 0 10px" }}>
+                For a bank, funder, or agency that wants the resolution certified by the Secretary and the President instead of meeting minutes.
+                Page 1 certifies that the board adopted this resolution by unanimous written consent and that it remains in effect, with signature, printed name, and date lines for both officers.
+                The written-consent record above is attached as Exhibit A.
+              </p>
+              <a className="button" href={certificatePath(m)}>Download certificate PDF</a>
+            </div>
+          )}
         </div>
       )}
 

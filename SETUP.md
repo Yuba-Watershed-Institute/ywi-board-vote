@@ -134,6 +134,23 @@ unanimous written consent of all directors. The PDF therefore comes in two flavo
 
 Check this reading against the bylaws; I am not a lawyer.
 
+### Optional certificate for the Secretary and President
+
+Some outsiders (a lender, for example) want a board resolution
+signed by the Secretary and the President rather than meeting minutes. For a closed motion that every
+director approved, the motion page offers a second download, "Download certificate PDF":
+
+- Page 1, "Certificate of Action of the Board of Directors": the Secretary and President certify that
+  the board adopted the resolution (quoted in full) by unanimous written consent under 5211(b) and the
+  bylaws on the close date, names the directors who consented, and states that it has not been amended
+  or rescinded and remains in effect. Signature, printed name, and date lines for each officer; names
+  are left blank because the roster does not record who holds which office.
+- Exhibit A: the written-consent record, unchanged.
+
+It is not offered for a non-unanimous ballot, since that is not board action until ratified at a
+meeting. Write the motion so it says what the outsider needs, for a loan, for example, who may sign
+on the organization's behalf.
+
 ## Security model, briefly
 
 - Only emails on the roster can request a link. Unknown addresses are refused and logged.
