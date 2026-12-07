@@ -131,3 +131,109 @@ export async function writtenConsentPdf(m: MotionDetail): Promise<Uint8Array> {
 
   return doc.save();
 }
+
+/**
+ * The optional certificate is offered only for a closed motion that every director entitled to vote
+ * approved: it certifies an action taken, and a non-unanimous ballot is not board action until ratified.
+ */
+export function certificateAvailable(m: MotionDetail): boolean {
+  return m.status === "closed" && m.unanimous;
+}
+
+/** "2026 Consent 3 - Certificate - Approve the August minutes 2026 09 28.pdf" */
+export function certificateFilename(m: MotionDetail): string {
+  return writtenConsentFilename(m).replace(/^(.*?) - /, "$1 - Certificate - ");
+}
+
+export function certificatePath(m: MotionDetail): string {
+  return `/motions/${m.id}/certificate/${encodeURIComponent(certificateFilename(m))}`;
+}
+
+/**
+ * Certificate of a board action, for a third party (a bank, a funder) that wants the resolution signed by
+ * the Secretary and the President rather than meeting minutes. Page 1 is the certificate with both
+ * signature blocks; the written-consent record follows as Exhibit A, so the votes travel with it.
+ * Officer names are left blank to print and sign: the roster does not record who holds which office.
+ */
+export async function certificatePdf(m: MotionDetail): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const W = 612, H = 792, M = 60;
+  let page: PDFPage = doc.addPage([W, H]);
+  let y = H - M;
+  const grey = rgb(0.35, 0.35, 0.35);
+  const black = rgb(0, 0, 0);
+
+  const line = (txt: string, opts: { size?: number; font?: PDFFont; color?: ReturnType<typeof rgb>; gap?: number; x?: number } = {}) => {
+    const size = opts.size ?? 10.5;
+    if (y < M + size) { page = doc.addPage([W, H]); y = H - M; }
+    page.drawText(txt, { x: opts.x ?? M, y, size, font: opts.font ?? font, color: opts.color ?? black });
+    y -= size + (opts.gap ?? 4);
+  };
+  const para = (txt: string, opts: { size?: number; font?: PDFFont; indent?: number; gap?: number } = {}) => {
+    const size = opts.size ?? 10.5, indent = opts.indent ?? 0;
+    const ls = wrap(txt, opts.font ?? font, size, W - 2 * M - indent);
+    ls.forEach((l, i) => line(l, { size, font: opts.font, x: M + indent, gap: i === ls.length - 1 ? (opts.gap ?? 4) : 4 }));
+  };
+  const numbered = (n: number, txt: string) => {
+    if (y < M + 30) { page = doc.addPage([W, H]); y = H - M; }
+    page.drawText(`${n}.`, { x: M, y, size: 10.5, font });
+    para(txt, { indent: 18, gap: 10 });
+  };
+
+  const label = consentLabel(m);
+  const effective = fmtDate(m.closed_at);
+  const directors = m.voters.filter((v) => v.choice === "aye").map((v) => v.name.replace(/\s*\(.*\)\s*$/, ""));
+
+  line("Yuba Watershed Institute", { size: 9, color: grey, gap: 2 });
+  line("Board of Directors", { size: 9, color: grey, gap: 10 });
+  line("Certificate of Action of the Board of Directors", { size: 15, font: bold, gap: 6 });
+  line(`Taken by unanimous written consent without a meeting${label ? `: ${label}` : ""}`, { size: 11, font: bold, gap: 14 });
+
+  para("The undersigned, being the Secretary and the President of the Yuba Watershed Institute, a California nonprofit public benefit corporation (the \"Corporation\"), each certify that:", { gap: 10 });
+  numbered(1, `On ${effective}, the Board of Directors of the Corporation adopted the following resolution by the unanimous written consent of the directors, without a meeting, as permitted by section 5211(b) of the California Corporations Code and the bylaws of the Corporation:`);
+
+  // The resolution itself, set off from the certificate text.
+  y -= 2;
+  const top = y + 12;
+  para(m.title, { font: bold, indent: 30, gap: 6 });
+  if (m.body) para(m.body, { indent: 30, gap: 4 });
+  page.drawLine({ start: { x: M + 20, y: top }, end: { x: M + 20, y: y + 8 }, thickness: 1.2, color: grey });
+  y -= 10;
+
+  numbered(2, `Each of the ${m.tally.total} directors entitled to vote consented to the resolution in writing: ${directors.join(", ")}. Their consents are filed with the minutes of the proceedings of the Board.`);
+  numbered(3, "The resolution has not been amended, modified, or rescinded, and it remains in full force and effect on the date of this certificate.");
+  numbered(4, `Attached as Exhibit A is the Corporation's record of the written consent${label ? ` (${label})` : ""}, showing each director's consent and when it was given.`);
+
+  // Two signature blocks, one above the other.
+  const sigBlock = (office: string) => {
+    if (y < M + 110) { page = doc.addPage([W, H]); y = H - M; }
+    y -= 30;
+    page.drawLine({ start: { x: M, y }, end: { x: M + 270, y }, thickness: 0.6 });
+    page.drawLine({ start: { x: M + 310, y }, end: { x: W - M, y }, thickness: 0.6 });
+    y -= 12;
+    page.drawText(`Signature, ${office}`, { x: M, y, size: 9, font, color: grey });
+    page.drawText("Date", { x: M + 310, y, size: 9, font, color: grey });
+    y -= 30;
+    page.drawLine({ start: { x: M, y }, end: { x: M + 270, y }, thickness: 0.6 });
+    y -= 12;
+    page.drawText("Printed name", { x: M, y, size: 9, font, color: grey });
+    y -= 8;
+  };
+  y -= 6;
+  sigBlock("Secretary");
+  y -= 6;
+  sigBlock("President");
+
+  // Exhibit A: the written-consent record, page for page, marked in the top margin.
+  const record = await PDFDocument.load(await writtenConsentPdf(m));
+  const copied = await doc.copyPages(record, record.getPageIndices());
+  copied.forEach((p, i) => {
+    doc.addPage(p);
+    const tag = copied.length > 1 ? `Exhibit A, page ${i + 1} of ${copied.length}` : "Exhibit A";
+    p.drawText(tag, { x: W - M - bold.widthOfTextAtSize(tag, 9), y: H - 36, size: 9, font: bold, color: grey });
+  });
+
+  return doc.save();
+}
