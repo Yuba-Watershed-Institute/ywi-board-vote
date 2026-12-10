@@ -168,7 +168,9 @@ on the organization's behalf.
 cp .env.local.example .env.local   # fill in DATABASE_URL to a local Postgres
 npm install && npm run dev
 ```
-Without `RESEND_API_KEY`, the sign-in link is shown on screen instead of emailed.
+Without `RESEND_API_KEY`, the sign-in link is shown on screen instead of emailed. That only happens when
+running on your own computer: on Vercel (production or a preview) without a key, sign-in is refused and
+the link is discarded, so nobody can sign in as a director just by typing their address.
 
 ## Source control
 

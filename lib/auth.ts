@@ -42,7 +42,15 @@ export async function requestMagicLink(rawEmail: string): Promise<{ ok: true; de
     subject: "Your YWI board voting link",
     text: `Hi ${member.name},\n\nOpen this link, then press the "Sign in" button on the page that appears (the link expires in ${LINK_MINUTES} minutes and works once):\n\n${link}\n\nIf you didn't request this, ignore this email.\n\nYuba Watershed Institute`,
   });
+  if (!sent.delivered && process.env.VERCEL) {
+    // Never show a sign-in link on the page of a deployed site: anyone who could reach it could sign in
+    // as any director just by typing their address. Discard the unsent link instead.
+    await q("DELETE FROM login_tokens WHERE token_hash = $1", [sha256(token)]);
+    await audit(email, "login_link_not_sent", "no mail config on this deployment; link discarded");
+    return { ok: false, reason: "Email isn't set up on this copy of the site, so it can't send sign-in links. Use the main board voting site." };
+  }
   await audit(email, "login_link_sent", sent.delivered ? "emailed" : "not emailed (no mail config)");
+  // Showing the link on the page is only for running the app on your own computer, never on Vercel.
   return { ok: true, debugLink: sent.delivered ? undefined : link };
 }
 
