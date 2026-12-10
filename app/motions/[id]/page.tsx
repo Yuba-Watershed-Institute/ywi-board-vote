@@ -19,7 +19,8 @@ export default async function MotionPage({ params, searchParams }: { params: Pro
   const { reminded, unsent } = await searchParams;
   const m = await getMotion(Number(id));
   if (!m) notFound();
-  const mine = m.voters.find((v) => v.id === member.id)?.choice ?? null;
+  const myVote = m.voters.find((v) => v.id === member.id);
+  const mine = myVote?.choice ?? null;
   const pastDeadline = !!m.closes_at && new Date(m.closes_at) < new Date();
   const isMover = m.moved_by_id === member.id;
   const isDrafter = m.drafted_by === member.id;
@@ -123,8 +124,7 @@ export default async function MotionPage({ params, searchParams }: { params: Pro
           {!mine && (isMover || m.seconded_by_id === member.id) && (
             <div className="notice">You {isMover ? "moved" : "seconded"} this motion. That isn&apos;t recorded as a vote; please record one.</div>
           )}
-          <p className="muted small">{mine ? "You can change your vote until the motion is closed." : "You haven't voted yet."}</p>
-          <VoteButtons motionId={m.id} current={mine} disabled={pastDeadline} back={`/motions/${m.id}`} />
+          <VoteButtons motionId={m.id} current={mine} castAt={myVote?.cast_at} disabled={pastDeadline} back={`/motions/${m.id}`} />
           {pastDeadline && <p className="notice" style={{ marginTop: 10 }}>The deadline has passed; voting is locked until an admin closes or extends the motion.</p>}
         </div>
       )}

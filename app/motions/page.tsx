@@ -46,13 +46,13 @@ export default async function MotionsPage() {
           {member.is_voting && (
             <VoteButtons motionId={m.id} back="/motions"
               current={m.voters.find((v) => v.id === member.id)?.choice ?? null}
+              castAt={m.voters.find((v) => v.id === member.id)?.cast_at ?? null}
               disabled={!!m.closes_at && new Date(m.closes_at) < new Date()} />
           )}
         </div>
       ))}
 
-      <h2>Awaiting a second</h2>
-      {moved.length === 0 && <p className="muted">None.</p>}
+      {moved.length > 0 && <h2>Awaiting a second</h2>}
       {moved.map((m) => (
         <div className="card" key={m.id}>
           <h3><Link href={`/motions/${m.id}`}>{m.title}</Link></h3>
@@ -63,8 +63,7 @@ export default async function MotionsPage() {
         </div>
       ))}
 
-      <h2>Suggested (needs a director to move it)</h2>
-      {drafts.length === 0 && <p className="muted">No drafts waiting.</p>}
+      {drafts.length > 0 && <h2>Suggested (needs a director to move it)</h2>}
       {drafts.map((m) => (
         <div className="card" key={m.id}>
           <h3><Link href={`/motions/${m.id}`}>{m.title}</Link></h3>
@@ -73,7 +72,9 @@ export default async function MotionsPage() {
         </div>
       ))}
 
-      <h2>Propose a motion</h2>
+      <details className="propose" style={{ marginTop: 28 }}>
+        <summary><span className="summary-button">Propose a new motion</span> <span className="muted small">Only for bringing a new motion to the board, not for voting on one above.</span></summary>
+      <h2>Propose a new motion</h2>
       <div className="card">
         <p className="muted small">
           {member.is_voting
@@ -82,9 +83,9 @@ export default async function MotionsPage() {
         </p>
         <ProposeForm canMove={member.is_voting} />
       </div>
+      </details>
 
-      <h2>Closed</h2>
-      {done.length === 0 && <p className="muted">No closed motions yet.</p>}
+      {done.length > 0 && <h2>Closed</h2>}
       {done.map((m) => (
         <div className="card" key={m.id}>
           <h3>{consentLabel(m) && <span className="muted">{consentLabel(m)}: </span>}<Link href={`/motions/${m.id}`}>{m.title}</Link></h3>

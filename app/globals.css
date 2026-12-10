@@ -62,3 +62,10 @@ pre.body { white-space: pre-wrap; font: inherit; margin: 8px 0 0; }
 .checks label { display: inline-flex; gap: 4px; align-items: center; font-weight: 400; }
 .small { font-size: 13px; }
 @media (max-width: 600px) { .hide-sm { display: none; } }
+.votestatus { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #fff8e6; border: 1px solid #ecd9a6; }
+.votestatus.recorded { background: #eef6ee; border-color: #b9d8b9; }
+details.propose > summary { list-style: none; }
+details.propose > summary::-webkit-details-marker { display: none; }
+details.propose[open] > summary { display: none; }
+details.propose > summary { cursor: pointer; }
+details.propose .summary-button { display: inline-block; margin-right: 8px; padding: 8px 14px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid #c9cfc7; border-radius: 8px; }
