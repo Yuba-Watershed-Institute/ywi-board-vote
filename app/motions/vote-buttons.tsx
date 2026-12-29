@@ -11,8 +11,8 @@ export default function VoteButtons({ motionId, current, castAt, disabled, back 
     <>
       <p className={`votestatus${current ? " recorded" : ""}`}>
         {current
-          ? <><b>Your vote: {LABEL[current]}</b>, recorded{castAt ? ` ${fmt(castAt)}` : ""}. Nothing more to do. You can change it until the motion closes.</>
-          : <><b>You haven&apos;t voted yet.</b> Press Aye, Nay, or Abstain.</>}
+          ? <><b>Your vote: {LABEL[current]}</b>, recorded{castAt ? ` ${fmt(castAt)}` : ""}. This one vote covers the whole motion. You can change it until the motion closes.</>
+          : <><b>You haven&apos;t voted yet.</b> Press Aye, Nay, or Abstain. One vote covers the whole motion.</>}
       </p>
       <form action={voteAction} className="votebar">
         <input type="hidden" name="motion_id" value={motionId} />

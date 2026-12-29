@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentMember } from "@/lib/auth";
-import { listMotions, getMotion, type MotionDetail } from "@/lib/motions";
+import { displayName, listMotions, getMotion, voterStatus, type MotionDetail } from "@/lib/motions";
 import { consentLabel } from "@/lib/db";
 import VoteButtons from "./vote-buttons";
 import ProposeForm from "./propose-form";
@@ -23,6 +23,7 @@ export default async function MotionsPage() {
   const member = await currentMember();
   if (!member) redirect("/");
   const all = (await Promise.all((await listMotions()).map((m) => getMotion(m.id)))).filter(Boolean) as MotionDetail[];
+  const { waiting, voted } = await voterStatus(member);
   const open = all.filter((m) => m.status === "open");
   const moved = all.filter((m) => m.status === "moved");
   const drafts = all.filter((m) => m.status === "draft");
@@ -32,6 +33,8 @@ export default async function MotionsPage() {
     <>
       <h1>Motions</h1>
       {!member.is_voting && <div className="notice">You&apos;re signed in as a non-voting member. You can suggest motions and see results, but moving, seconding, and voting are for directors.</div>}
+
+      {voted && waiting === 0 && <div className="notice ok"><b>Thanks for voting, {displayName(member)}. You&apos;re done.</b> Nothing else needs your vote. You can close this page or sign out.</div>}
 
       <h2>Open for voting</h2>
       {open.length === 0 && <p className="muted">Nothing is open right now.</p>}

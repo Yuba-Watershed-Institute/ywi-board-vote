@@ -45,6 +45,23 @@ export async function getMotion(id: number): Promise<MotionDetail | null> {
   };
 }
 
+/**
+ * Where a member stands: `waiting` counts open motions they can still vote on and haven't; `voted` is
+ * true if they have a vote on an open motion or cast one in the last day (their vote may have been the
+ * last one in, which closes the motion on the spot).
+ */
+export async function voterStatus(member: Member): Promise<{ waiting: number; voted: boolean }> {
+  if (!member.is_voting) return { waiting: 0, voted: false };
+  const row = await one<{ waiting: number; voted: boolean }>(
+    `SELECT (count(*) FILTER (WHERE mo.status = 'open' AND v.choice IS NULL AND (mo.closes_at IS NULL OR mo.closes_at > now())))::int AS waiting,
+            coalesce(bool_or(v.choice IS NOT NULL AND (mo.status = 'open' OR v.cast_at > now() - interval '1 day')), false) AS voted
+       FROM motions mo
+       LEFT JOIN votes v ON v.motion_id = mo.id AND v.member_id = $1`,
+    [member.id],
+  );
+  return row!;
+}
+
 /** Anyone signed in (voting or not) can put a draft on the table. */
 export async function createDraft(member: Member, input: { title: string; body: string; draft_note: string }) {
   const row = await one<{ id: number }>(
